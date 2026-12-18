@@ -96,10 +96,12 @@ updates from manifests without a profile receive these defaults:
 
 | Tier | Default selector | Used by |
 | --- | --- | --- |
-| thinking | `opencode/deepseek-v4.1-flash` | Coordination, planning, review, research, and read-only analysis |
-| coding | `opencode/deepseek-v4.1-flash` | Implementation, tests, docs, build resolvers, and infrastructure changes |
+| thinking | `opencode-go/deepseek-v4.1-flash` | `planner` and `architect` |
+| coding | `opencode-go/deepseek-v4.1-flash` | All other 41 roles, including `manager`, reviewers and built-in `plan` |
 
-Choose one or both tiers during install or update:
+Both defaults select the same model unless you override a tier. To reserve a
+scarce model for planning and architecture, set `--thinking-model` during
+install or update:
 
 ```sh
 npx --yes github:sambaths/opencode-toolkit --project . \
@@ -117,23 +119,10 @@ omitting both retains the saved pair. The pair is stored in
 so later updates and command runs use the same profile. `--dry-run` prints the
 effective profile without writing.
 
-Every shipped role has an explicit tier:
-
-- **thinking:** manager, moderator, planner, architect, researcher, reviewer,
-  adversarial-tester, performance-engineer, reverse-engineer, notetaker,
-  tracker-sync, toolsmith, code-reviewer, security-reviewer,
-  database-reviewer, docs-lookup, the Go/C++/Java/Kotlin/PHP/Python/Rust
-  reviewers, and built-in `plan`, `general`, and `explore`.
-- **coding:** `build`, developer, senior-developer, tdd-guide,
-  build-error-resolver, the Go/C++/Java/Kotlin/Rust build resolvers,
-  e2e-runner, doc-updater, refactor-cleaner, harness-optimizer, loop-operator,
-  systems-engineer, and frontend-designer.
-
-Mixed roles are classified by primary purpose: security-reviewer and
-database-reviewer are review-first (thinking), while frontend-designer and
-systems-engineer are implementation-capable (coding). When a review role finds
-work that needs remediation, the manager should route it to a developer rather
-than relying on a silent mid-task model switch.
+Updates reapply the current role mapping. Only `planner` and `architect` use `thinking`.
+The `coding` tier includes coordination, research, review and testing as well
+as implementation. A tier selects a model, not permissions. The built-in
+`plan` agent is distinct from the `/plan` command, which runs through `manager`.
 
 The raw bundle templates stay model-neutral; only installed output receives a
 `model` field. Built-in `plan`, `general`, and `explore` receive a model without a
@@ -151,7 +140,7 @@ OSS asset over HTTPS unless `--no-rtk` is passed; an intact managed install is
 reused. There is no automatic failover or silent downgrade.
 If a configured thinking model is unavailable, OpenCode should surface an
 error/pause rather than switching models; rerun with an available
-`--thinking-model` or continue with an explicitly chosen session model. This
+`--thinking-model` before requesting another planner run. This
 project's tests cannot establish runtime availability.
 
 ## What gets installed
@@ -233,7 +222,7 @@ or `build` for direct implementation.
 
 ## Workflows
 
-- `/plan`: inspect and plan, then stop.
+- `/plan`: the manager gathers evidence, obtains the planner's plan and stops.
 - `/orchestrate`: manager inspects directly and delegates bounded implementation.
 - `/code-review`: independent reviewer, findings without fixes.
 - `/council`: two independent rounds in a top-level moderator session.
@@ -251,25 +240,24 @@ are surfaced rather than resolved by copying another project's workflow.
 
 ### Plan-first handoff
 
-Before product, code, or test changes, the manager or planner (thinking tier)
-writes a source-grounded plan: goal/scope/non-goals, affected files and seams,
-ordered steps, acceptance IDs, baseline/verification commands, risks/assumptions,
-and a repair limit.
+Only `planner` writes change plans, even for simple edits. The manager gathers
+evidence and calls `planner` once per new change task or `/plan` request.
+Questions and read-only discovery need no planner. The manager consults
+`architect` only for an unresolved significant design tradeoff.
 
-The manager gives implementers and testers the same plan identity and revision,
-as sufficient scoped excerpts: goal, constraints, non-goals, steps, dependencies,
-interfaces, owned paths, acceptance with expected results, verification evidence,
-and remaining budget. An existing authorized source can supply this packet.
-Same plan does not mean identical text; an ID alone is insufficient for a fresh
-child. Reviewers and testers also get the complete relevant cross-step
-requirements so an excerpt can't drop a constraint or acceptance check.
+The [planner](bundle/agents/planner.md) covers implementation, tests, integration
+and independent review. The manager checks coverage against the request and
+passes each specialist a self-contained packet with the same plan ID and revision.
+Same plan does not mean identical text. Each packet preserves relevant source
+facts, decisions, constraints, dependencies, ownership, actions, expected results,
+acceptance IDs, evidence and budget. Reviewers and testers check the original
+requirements independently, including anything the plan missed.
 
-Direct `build`, developer/senior-developer, and implementation-capable retained
-roles check the supplied plan before editing and return missing, stale, or
-scope-changing plans to the manager instead of authoring a replacement on the
-coding model. Reviewers and adversarial testers derive expected results
-independently from requirements and project facts, then report plan or acceptance
-gaps. Simple work gets a short plan.
+Direct `build` also needs a planner-authored plan via the manager before editing.
+If a required plan is missing and delegation is prohibited or the planner is
+unavailable, work pauses. Reuse a valid plan for execution and bounded repairs.
+For material changes, the manager returns to `planner` for a versioned delta.
+See the [shared contract](bundle/instructions/INSTRUCTIONS.md#plan-first-handoff).
 
 Planning remains conversational unless the user or project asks to save it. No
 tracker, file, or per-step approval gate is added; plan-only requests still stop

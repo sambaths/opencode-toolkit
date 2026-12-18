@@ -21,23 +21,23 @@ function fixture(t) {
 const run = (...args) => spawnSync(process.execPath, [cli, ...args, '--no-rtk'], { encoding: 'utf8' });
 const read = file => readFileSync(file, 'utf8');
 const configuration = project => JSON.parse(read(path.join(project, '.opencode/opencode.json')));
-const DEFAULT_PROFILE = { thinking: 'opencode/deepseek-v4.1-flash', coding: 'opencode/deepseek-v4.1-flash' };
+const DEFAULT_PROFILE = { thinking: 'opencode-go/deepseek-v4.1-flash', coding: 'opencode-go/deepseek-v4.1-flash' };
 const DEFAULT_COMPACTION = { auto: true, keep: { tokens: 15000 }, buffer: '15%', background: false };
 const DEFAULT_TOOL_OUTPUT = { max_lines: 2000, max_bytes: 51200 };
 const USAGE_AUDIT_FILES = ['commands/usage-audit.md', 'tools/usage-audit.mjs', 'tools/usage-audit.md', 'tools/usage-audit.test.mjs'];
 // Independent expected classification: one tier for every shipped role.
 const SHIPPED_TIERS = {
-  'adversarial-tester': 'thinking', architect: 'thinking', developer: 'coding', 'frontend-designer': 'coding',
-  manager: 'thinking', moderator: 'thinking', notetaker: 'thinking', 'performance-engineer': 'thinking',
-  planner: 'thinking', researcher: 'thinking', 'reverse-engineer': 'thinking', reviewer: 'thinking',
-  'senior-developer': 'coding', 'systems-engineer': 'coding', toolsmith: 'thinking', 'tracker-sync': 'thinking',
-  build: 'coding', 'code-reviewer': 'thinking', 'security-reviewer': 'thinking', 'tdd-guide': 'coding',
+  'adversarial-tester': 'coding', architect: 'thinking', developer: 'coding', 'frontend-designer': 'coding',
+  manager: 'coding', moderator: 'coding', notetaker: 'coding', 'performance-engineer': 'coding',
+  planner: 'thinking', researcher: 'coding', 'reverse-engineer': 'coding', reviewer: 'coding',
+  'senior-developer': 'coding', 'systems-engineer': 'coding', toolsmith: 'coding', 'tracker-sync': 'coding',
+  build: 'coding', 'code-reviewer': 'coding', 'security-reviewer': 'coding', 'tdd-guide': 'coding',
   'build-error-resolver': 'coding', 'e2e-runner': 'coding', 'doc-updater': 'coding', 'refactor-cleaner': 'coding',
-  'go-reviewer': 'thinking', 'go-build-resolver': 'coding', 'database-reviewer': 'thinking', 'cpp-reviewer': 'thinking',
-  'cpp-build-resolver': 'coding', 'docs-lookup': 'thinking', 'harness-optimizer': 'coding', 'java-reviewer': 'thinking',
-  'java-build-resolver': 'coding', 'kotlin-reviewer': 'thinking', 'kotlin-build-resolver': 'coding',
-  'loop-operator': 'coding', 'php-reviewer': 'thinking', 'python-reviewer': 'thinking', 'rust-reviewer': 'thinking',
-  'rust-build-resolver': 'coding', plan: 'thinking', general: 'thinking', explore: 'thinking',
+  'go-reviewer': 'coding', 'go-build-resolver': 'coding', 'database-reviewer': 'coding', 'cpp-reviewer': 'coding',
+  'cpp-build-resolver': 'coding', 'docs-lookup': 'coding', 'harness-optimizer': 'coding', 'java-reviewer': 'coding',
+  'java-build-resolver': 'coding', 'kotlin-reviewer': 'coding', 'kotlin-build-resolver': 'coding',
+  'loop-operator': 'coding', 'php-reviewer': 'coding', 'python-reviewer': 'coding', 'rust-reviewer': 'coding',
+  'rust-build-resolver': 'coding', plan: 'coding', general: 'coding', explore: 'coding',
 };
 const bundleConfig = () => JSON.parse(read(path.join(root, 'bundle/opencode.json')));
 const customAgentNames = () => readdirSync(path.join(root, 'bundle/agents')).filter(file => file.endsWith('.md')).map(file => file.slice(0, -3));
@@ -587,11 +587,20 @@ test('unmanaged skill metadata is not overwritten on first install', t => {
   assert.equal(existsSync(path.join(project, '.opencode/toolkit-manifest.json')), false);
 });
 
+test('public guidance distinguishes model defaults from planning authority', () => {
+  for (const file of ['README.md', 'CONTRIBUTING.md', 'CHANGELOG.md']) {
+    const text = read(path.join(root, file));
+    assert.match(text, /only `planner` and `architect`.*`thinking`/i, file);
+    assert.doesNotMatch(text, /manager or planner \(thinking tier\)|coordination work uses `thinking`/i, file);
+  }
+  assert.match(read(path.join(root, 'README.md')), /same model unless/i);
+});
+
 test('fresh install assigns the default profile to every shipped role and built-in override', t => {
   const project = fixture(t);
   const result = run('--project', project);
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /Model profile: thinking opencode\/deepseek-v4\.1-flash; coding opencode\/deepseek-v4\.1-flash/);
+  assert.match(result.stdout, /Model profile: thinking opencode-go\/deepseek-v4\.1-flash; coding opencode-go\/deepseek-v4\.1-flash/);
   assert.match(result.stdout, /availability is not checked/i);
   assert.match(result.stdout, /No automatic failover/i);
   assertAssignments(project, DEFAULT_PROFILE);
@@ -605,6 +614,25 @@ test('fresh install assigns the default profile to every shipped role and built-
   for (const agent of readdirSync(path.join(project, '.opencode/agents')).filter(file => file.endsWith('.md'))) {
     assert.doesNotMatch(frontmatter(read(path.join(project, '.opencode/agents', agent))), /^steps:/m, agent);
   }
+});
+
+test('distinct selectors route every role and replace old assignments without changing the saved pair', t => {
+  const project = fixture(t);
+  const profile = { thinking: 'vendor/scarce', coding: 'vendor/standard' };
+  const fresh = run('--project', project, '--thinking-model', profile.thinking, '--coding-model', profile.coding);
+  assert.equal(fresh.status, 0, fresh.stderr);
+  assertAssignments(project, profile);
+
+  // Reproduce former thinking assignments in Markdown, retained JSON and a built-in.
+  const manager = path.join(project, '.opencode/agents/manager.md');
+  writeFileSync(manager, read(manager).replace(/^model: .+$/m, `model: '${profile.thinking}'`));
+  const config = configuration(project);
+  for (const name of ['code-reviewer', 'plan']) config.agents[name].model = profile.thinking;
+  writeFileSync(path.join(project, '.opencode/opencode.json'), JSON.stringify(config));
+  const update = run('--project', project);
+  assert.equal(update.status, 0, update.stderr);
+  assertAssignments(project, profile);
+  assert.deepEqual(JSON.parse(read(path.join(project, '.opencode/toolkit-manifest.json'))).models, profile);
 });
 
 test('model flags override one tier, persist, and retain the other tier across updates', t => {
@@ -680,7 +708,7 @@ test('dry-run reports the effective profile without writing', t => {
   const parent = fixture(t); const project = path.join(parent, 'missing');
   const result = run('--project', project, '--dry-run', '--coding-model', 'vendor/coder#fast');
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /thinking opencode\/deepseek-v4\.1-flash/);
+  assert.match(result.stdout, /thinking opencode-go\/deepseek-v4\.1-flash/);
   assert.match(result.stdout, /coding vendor\/coder#fast/);
   assert.equal(existsSync(project), false);
   const api = install({ project, dryRun: true, thinkingModel: 'vendor/thinker' });
@@ -733,10 +761,16 @@ test('profile updates preserve unrelated JSONC, permissions, and built-in prompt
   assert.deepEqual(config.providers, { local: {} });
   assert.equal(config.agents.plan.system, 'CUSTOM PLAN PROMPT');
   assert.deepEqual(config.agents.plan.permissions, [{ action: 'shell', resource: 'custom *', effect: 'ask' }]);
-  assert.equal(config.agents.plan.model, 'vendor/thinker');
+  assert.equal(config.agents.plan.model, 'vendor/coder');
   assert.deepEqual(config.agents['local-helper'], { mode: 'subagent' });
   assert.deepEqual(config.permissions.at(-1), { action: 'shell', resource: 'custom-deploy *', effect: 'deny' });
   assertAssignments(project, { thinking: 'vendor/thinker', coding: 'vendor/coder' });
+});
+
+test('export definition-path checks are segment-aware on Windows and POSIX', () => {
+  const exporter = read(path.join(root, 'scripts/export.mjs'));
+  assert.match(exporter, /function isDefinitionPath[\s\S]*?relative\.split\(path\.sep\)/);
+  assert.doesNotMatch(exporter, /relative\.startsWith\('agents\/'\)|relative\.startsWith\('commands\/'\)/);
 });
 
 test('explicit source export includes curated license/content but excludes unrelated skills and runtime state', t => {

@@ -33,9 +33,38 @@ test('canonical plan-first contract defines the plan and its handoff', () => {
   assert.match(section, /an ID alone is insufficient|rather than an ID alone/i);
   assert.match(section, /complete relevant cross-step scope/i);
   assert.match(section, /persistent plan files/i);
-  assert.match(section, /managers? normally author/i);
+  assert.match(section, /only `planner` authors/i);
+  assert.match(section, /direct `build`.*via the manager/i);
+  assert.match(section, /no delegation.*pause/i);
+  assert.match(section, /built-in.*retained/i);
+  assert.match(section, /routine repairs.*reuse/i);
+  assert.match(section, /material changes.*versioned delta/i);
   assert.match(section, /derive expected results independently/i);
   assert.match(section, /plan can be wrong/i);
+});
+
+test('manager routes planning once and reserves architect for unresolved decisions', () => {
+  for (const file of ['agents/manager.md', 'commands/plan.md', 'commands/orchestrate.md']) {
+    const content = read(file);
+    assert.match(content, /`planner` once/i, file);
+    assert.match(content, /reuse.*planner-authored/i, file);
+    assert.doesNotMatch(content, /author routine plans|plan directly|author or obtain/i, file);
+  }
+  assert.match(read('agents/manager.md'), /check coverage.*original requirements/i);
+  assert.match(read('agents/architect.md'), /unresolved significant design tradeoff/i);
+  assert.match(read('agents/architect.md'), /return.*manager/i);
+});
+
+test('planner transfers actionable knowledge and recipients close the evidence loop', () => {
+  const planner = read('agents/planner.md');
+  for (const phrase of ['file and symbol', 'rationale', 'invariants', 'atomic', 'prerequisites',
+    'ownership', 'data examples', 'patterns', 'pitfalls', 'expected intermediate results',
+    'test-first', 'negative', 'boundary', 'integration', 'independent review checklist',
+    'original requirements', 'rollback', 'escalation', 'budget']) {
+    assert.ok(planner.toLowerCase().includes(phrase), phrase);
+  }
+  for (const phrase of ['every subagent', 'self-contained', 'without lossy paraphrase',
+    'validate', 'deviations', 'remaining budget']) assert.ok(instructions.includes(phrase), phrase);
 });
 
 test('every implementation entrypoint points to the canonical contract', () => {
@@ -66,7 +95,7 @@ test('every implementation entrypoint points to the canonical contract', () => {
   for (const file of ['commands/orchestrate.md', 'commands/plan.md']) {
     assert.match(read(file), /Plan-first handoff contract/, file);
   }
-  assert.match(instructions, /direct `build`/);
+  assert.match(instructions, /direct `build`/i);
   for (const file of ['agents/manager.md', 'commands/orchestrate.md']) {
     assert.match(read(file), /implementers and testers/, file);
     assert.match(read(file), /same plan identity and revision/, file);
@@ -78,7 +107,7 @@ test('coding roles return missing plans instead of self-authoring replacements',
   for (const file of ['agents/developer.md', 'agents/senior-developer.md']) {
     const content = read(file);
     assert.match(content, /missing, stale, or conflicting plan context/i, file);
-    assert.match(content, /manager or planner/i, file);
+    assert.match(content, /returns to the manager/i, file);
     assert.match(content, /replacement plan|substituting a plan/i, file);
   }
 });
@@ -91,6 +120,7 @@ test('review and testing roles check plan coverage from independent evidence', (
     assert.match(content, /plan can be wrong/, file);
     assert.match(content, /compare plan, implementation, and tests/i, file);
     assert.match(content, /acceptance/, file);
+    assert.match(content, /original requirements/i, file);
     assert.match(content, /manager/, file);
   }
 });
@@ -107,12 +137,10 @@ test('planning remains non-executing, conversational, and free of tracker gates'
   assert.match(instructions, /[Nn]o tracker, file, or per-step human approval/i);
 });
 
-test('planning and review stay on the thinking tier while implementation stays coding', () => {
-  for (const role of ['manager', 'planner', 'reviewer', 'adversarial-tester']) {
-    assert.equal(ROLE_TIERS[role], 'thinking', role);
-  }
-  for (const role of ['build', 'developer', 'senior-developer', 'tdd-guide', 'build-error-resolver', 'go-build-resolver']) {
-    assert.equal(ROLE_TIERS[role], 'coding', role);
+test('only planner and architect use thinking across all 43 explicit roles', () => {
+  assert.equal(Object.keys(ROLE_TIERS).length, 43);
+  for (const [role, tier] of Object.entries(ROLE_TIERS)) {
+    assert.equal(tier, ['planner', 'architect'].includes(role) ? 'thinking' : 'coding', role);
   }
 });
 
@@ -169,7 +197,7 @@ test('shared discovery and verification carry context, evidence, and reporting d
 test('manager-only delegation details stay in the manager role', () => {
   const manager = read('agents/manager.md');
   for (const phrase of [
-    'Routine planning and discovery stay direct',
+    'Routine discovery stays direct',
     'delta handoff',
     'fresh session',
     'full scoped packet',

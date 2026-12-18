@@ -9,7 +9,7 @@ A portable toolkit needs boring, reviewable changes. I’d rather have one small
 - Reproduce the problem before changing code. Say what you expected and what happened.
 - Keep unrelated work out of the branch. Don’t reformat the world because your editor felt creative.
 
-For substantive work, start with a short plan: goal, scope and non-goals, affected files, ordered steps, acceptance criteria, checks, risks, and a repair limit. Follow the project’s plan-first handoff rules. If a delegated task arrives without enough plan context, send it back rather than inventing a new one.
+For agent-led changes, follow the [plan-first handoff](README.md#plan-first-handoff). The manager gathers evidence and obtains a planner-authored plan, even for small edits. Return incomplete packets to the manager rather than inventing a plan.
 
 ## Local setup
 
@@ -47,7 +47,7 @@ Linux tests don’t prove live model behavior, provider availability, or Windows
 
 1. Create `bundle/agents/<role-id>.md` with YAML frontmatter and the role prompt in the body. Use a portable lowercase, hyphenated ID.
 2. Set `description`, `mode`, and only the permissions the role needs. Specialists are leaves; don’t grant them nested delegation.
-3. Add the role to `ROLE_TIERS` in `lib/model-profile.mjs`. Review and coordination work uses `thinking`; implementation work uses `coding`.
+3. Add the role to `ROLE_TIERS` in `lib/model-profile.mjs` and update the independent test expectations. Only `planner` and `architect` use `thinking`; every other role uses `coding`, regardless of permissions.
 4. Keep model selectors out of bundle templates. The installer renders the selected model into installed definitions.
 5. For a retained JSON-backed agent, add its prompt under `bundle/prompts/agents/` and reference it with `{file:...}` in `bundle/opencode.json`. It still needs an explicit tier.
 

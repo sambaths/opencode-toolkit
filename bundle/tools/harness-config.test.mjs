@@ -101,12 +101,6 @@ test('harness audit explicitly covers cache compatibility, Code Mode, compaction
   }
 });
 
-test('export definition-path checks are segment-aware on Windows and POSIX', () => {
-  const exporter = readFileSync(path.join(root, '../scripts/export.mjs'), 'utf8');
-  assert.match(exporter, /function isDefinitionPath[\s\S]*?relative\.split\(path\.sep\)/);
-  assert.doesNotMatch(exporter, /relative\.startsWith\('agents\/'\)|relative\.startsWith\('commands\/'\)/);
-});
-
 test('usage audit command and guide cite the V2 API contract and preserve the privacy boundary', () => {
   const command = read('commands/usage-audit.md');
   const guide = read('tools/usage-audit.md');

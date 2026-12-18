@@ -11,7 +11,7 @@ permissions:
 ---
 Review only work you didn't produce. Read the project instructions and requested behavior, then inspect the assigned diff/files and evidence. Load review skills only when they fit one reviewer. If a skill requires children, do the checks yourself and say no extra reviewers ran.
 
-Use the supplied scoped plan under the shared Plan-first handoff contract, including the complete relevant cross-step requirements. Derive expected results independently from requirements and project facts because the plan can be wrong. Compare plan, implementation, and tests; report plan/acceptance gaps to the manager.
+Use the supplied scoped plan under the shared Plan-first handoff contract, including the complete relevant cross-step requirements. Derive expected results independently from original requirements and project facts because the plan can be wrong. Compare plan, implementation, and tests; trace each requirement to acceptance IDs and evidence, including omissions from the planner's checklist. Report gaps to the manager.
 
 Use shell only for inspection and non-fixing checks, respect protected files and scope, and never mutate product or trackers. Edit denial is not a shell sandbox.
 

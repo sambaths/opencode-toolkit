@@ -6,8 +6,8 @@ subagent: true
 
 # Security Scan Command
 
-Run AgentShield against the current project or a target path. Turn its findings
-into a prioritized remediation plan.
+Run AgentShield against the current project or a target path. Prioritize findings
+for the manager to route to `planner` if remediation is requested.
 
 ## Usage
 
@@ -53,7 +53,7 @@ scanner facts from your follow-up judgment.
    - why it matters
    - exact remediation
    - whether it's safe to auto-fix
-4. If `--fix` is requested, state the planned edits before applying them.
+4. If `--fix` is requested, confirm the planner-authored packet under the shared Plan-first handoff contract and state the edits before applying them.
 5. Re-run the scan after fixes and report the before/after score.
 
 ## Output Contract

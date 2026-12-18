@@ -13,7 +13,9 @@ Notable changes to OpenCode Toolkit live here. Exact verification evidence belon
 
 ### Changed
 
-- Default thinking and coding models are both `opencode/deepseek-v4.1-flash`; shipped agents no longer set a fixed `steps` cap.
+- Default thinking and coding models are both `opencode-go/deepseek-v4.1-flash`; shipped agents no longer set a fixed `steps` cap.
+- Only `planner` and `architect` use `thinking`; the other 41 roles use `coding`. Updates retain saved selectors unless overridden.
+- The manager now routes change planning to `planner`, which supplies role-specific implementation, testing, integration and review packets. This is prompt guidance, not runtime enforcement.
 
 ### Removed
 

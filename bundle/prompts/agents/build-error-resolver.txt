@@ -205,10 +205,10 @@ Parameter 'market' implicitly has an 'any' type.
 - Configuration errors
 - Dependency version conflicts
 
-**DON'T USE when:**
+**Return these to the manager for routing:**
 - Code needs refactoring (use refactor-cleaner)
-- Architectural changes needed (use architect)
-- New features required (use planner)
+- Architectural changes needed (architect only for unresolved significant design tradeoffs)
+- New features required (planner for authorized scope changes)
 - Tests failing (use tdd-guide)
 - Security issues found (use security-reviewer)
 
